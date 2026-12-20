@@ -1,0 +1,18 @@
+name: New Diagnostic Rule or Feature Request
+description: Propose a new agent rule-file format, conflict detector, or CLI feature
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed rule or feature details
+      description: Describe the coding-agent rule file pattern, false-positive edge cases, and expected diagnostic severity.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Sanitized positive and negative examples
+      render: text
+    validations:
+      required: false

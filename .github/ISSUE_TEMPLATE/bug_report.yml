@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a false positive, false negative, CLI bug, or Windows/Unicode edge case in rulesmd-lint
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the unexpected diagnostic or CLI behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Exact CLI command and sanitized synthetic rule file snippet
+      description: Never include real secrets or local usernames.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: rulesmd-lint & Python versions
+      placeholder: "e.g., rulesmd-lint 0.1.0, Python 3.12, Windows 11"
+    validations:
+      required: true

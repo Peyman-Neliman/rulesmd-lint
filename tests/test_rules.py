@@ -287,3 +287,47 @@ def test_disable_rules_filters_findings(tmp_path: Path) -> None:
     )
     assert report.findings == ()
     assert report.exit_code is ExitCode.CLEAN
+
+
+def test_rmd001_backslash_links_resolve_identically_on_every_os(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "guide.md").write_text("# Guide\n", encoding="utf-8")
+    (tmp_path / "AGENTS.md").write_text(
+        "# Rules\n"
+        "Existing: [guide](docs\\guide.md)\n"
+        "Missing: [gone](docs\\missing.md)\n"
+        "Machine path: [abs](C:\\repo\\docs\\guide.md)\n"
+        "UNC path: [unc](\\\\server\\share\\guide.md)\n",
+        encoding="utf-8",
+    )
+    report = lint_repository(tmp_path)
+    by_evidence = {f.evidence: f for f in report.findings if f.rule_id == "RMD001"}
+
+    existing = by_evidence["docs\\guide.md"]
+    assert existing.severity is Severity.WARNING
+    assert "use 'docs/guide.md'" in existing.message
+
+    missing = by_evidence["docs\\missing.md"]
+    assert missing.severity is Severity.ERROR
+    assert "Broken local link target 'docs/missing.md'" in missing.message
+
+    for machine_path in ("C:\\repo\\docs\\guide.md", "\\\\server\\share\\guide.md"):
+        assert by_evidence[machine_path].severity is Severity.ERROR
+        assert "absolute machine path" in by_evidence[machine_path].message
+
+
+def test_rmd006_flags_utf16_and_nul_byte_rule_files(tmp_path: Path) -> None:
+    text = "# Rules\nUse pnpm.\n"
+    (tmp_path / "AGENTS.md").write_bytes(b"\xff\xfe" + text.encode("utf-16-le"))
+    (tmp_path / "CLAUDE.md").write_bytes(text.encode("utf-16-le"))
+    report = lint_repository(tmp_path)
+    rmd6 = {f.path: f for f in report.findings if f.rule_id == "RMD006"}
+
+    assert rmd6["AGENTS.md"].evidence == "utf-16"
+    assert rmd6["AGENTS.md"].severity is Severity.ERROR
+    assert rmd6["CLAUDE.md"].evidence == "nul-bytes"
+    assert report.exit_code is ExitCode.FINDINGS
+    # UTF-16 content is still decoded correctly for the other rules.
+    agents = next(f for f in report.files if f.path == "AGENTS.md")
+    assert agents.line_count == 2

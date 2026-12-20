@@ -44,7 +44,14 @@ def _load_rule_file(display_path: str, resolved_path: Path) -> LoadedRuleFile:
         ) from exc
 
     has_bom = raw.startswith(b"\xef\xbb\xbf")
-    text = raw.decode("utf-8-sig", errors="replace")
+    encoding_issue = ""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        text = raw.decode("utf-16", errors="replace")
+        encoding_issue = "utf-16"
+    else:
+        text = raw.decode("utf-8-sig", errors="replace")
+        if "\x00" in text:
+            encoding_issue = "nul-bytes"
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     lines = tuple(normalized.splitlines())
     is_empty = normalized.strip() == ""
@@ -60,6 +67,7 @@ def _load_rule_file(display_path: str, resolved_path: Path) -> LoadedRuleFile:
         estimated_tokens=estimate_tokens(normalized),
         has_bom=has_bom,
         is_empty=is_empty,
+        encoding_issue=encoding_issue,
     )
 
 

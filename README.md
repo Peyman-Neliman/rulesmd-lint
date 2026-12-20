@@ -92,7 +92,7 @@ rulesmd-lint check --root examples/clean_repo
 
 <!-- verify-cli: check --root examples/clean_repo -->
 ```text
-rulesmd-lint v0.1.0 | root=examples/clean_repo | files=1 | lines=14 | tokens=152 (budget: 2,500 tok / 300 lines)
+rulesmd-lint v0.1.1 | root=examples/clean_repo | files=1 | lines=14 | tokens=152 (budget: 2,500 tok / 300 lines)
 ------------------------------------------------------------------------------
 PATH       LINES  TOKENS  BYTES  ERRORS  WARNINGS  STATUS
 ------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ rulesmd-lint check --root examples/broken_repo
 
 <!-- verify-cli: check --root examples/broken_repo -->
 ```text
-rulesmd-lint v0.1.0 | root=examples/broken_repo | files=2 | lines=26 | tokens=188 (budget: 2,500 tok / 300 lines)
+rulesmd-lint v0.1.1 | root=examples/broken_repo | files=2 | lines=26 | tokens=188 (budget: 2,500 tok / 300 lines)
 ------------------------------------------------------------------------------
 PATH       LINES  TOKENS  BYTES  ERRORS  WARNINGS  STATUS
 ------------------------------------------------------------------------------

@@ -35,6 +35,7 @@ _INLINE_REL_PATH_RE = re.compile(
     r"|[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+\."
     r"(?:md|mdx|mdc|txt|py|ts|tsx|js|jsx|json|ya?ml|toml|sh|ps1|go|rs|sql|cfg|ini))$"
 )
+_DRIVE_ABS_RE = re.compile(r"^(?:[A-Za-z]:/|//)")
 _IGNORED_ARTIFACT_PREFIXES = (
     "dist/",
     "build/",
@@ -268,6 +269,14 @@ def _validate_local_target(
     cleaned = cleaned.split("#", 1)[0].split("?", 1)[0].strip()
     if not cleaned:
         return True, ""
+    # Resolve the same way on every OS: pathlib treats "\\" as a separator only on Windows,
+    # so without this a repo passes on windows-latest and fails on ubuntu-latest.
+    cleaned = cleaned.replace("\\", "/")
+    if _DRIVE_ABS_RE.match(cleaned):
+        return False, (
+            f"Local link target '{cleaned}' is an absolute machine path; "
+            "use a repository-relative path."
+        )
 
     if cleaned.startswith("/"):
         candidate = (root_resolved / cleaned.lstrip("/")).resolve()
@@ -289,6 +298,19 @@ def _validate_local_target(
             return True, ""
 
     return False, f"Broken local link target '{cleaned}' (file not found)."
+
+
+def _backslash_link_warning(file_info: LoadedRuleFile, line_no: int, raw_target: str) -> Finding:
+    portable = raw_target.strip().replace("\\", "/")
+    return _make_finding(
+        "RMD001",
+        file_info.display_path,
+        line_no,
+        f"Local link target '{raw_target.strip()}' uses Windows backslashes; "
+        f"use '{portable}' so it resolves on GitHub and non-Windows agents.",
+        severity=Severity.WARNING,
+        evidence=raw_target,
+    )
 
 
 def _check_rmd001(
@@ -320,6 +342,9 @@ def _check_rmd001(
                             evidence=raw_target,
                         )
                     )
+                elif "\\" in raw_target:
+                    seen_targets_on_line.add(raw_target)
+                    findings.append(_backslash_link_warning(file_info, line_no, raw_target))
 
         # 2. Markdown inline links `[text](target)` outside backtick spans
         line_without_code = _INLINE_CODE_RE.sub("", line)
@@ -341,6 +366,9 @@ def _check_rmd001(
                         evidence=raw_target,
                     )
                 )
+            elif "\\" in raw_target:
+                seen_targets_on_line.add(raw_target)
+                findings.append(_backslash_link_warning(file_info, line_no, raw_target))
 
         # 3. Inline backtick relative file paths (e.g. `docs/missing.md` or `./scripts/run.sh`)
         for code_match in _INLINE_CODE_RE.finditer(line):
@@ -725,6 +753,30 @@ def _check_rmd005(
 
 def _check_rmd006(file_info: LoadedRuleFile, unclosed_fence_line: int | None) -> list[Finding]:
     findings: list[Finding] = []
+    if file_info.encoding_issue == "utf-16":
+        findings.append(
+            _make_finding(
+                "RMD006",
+                file_info.display_path,
+                1,
+                "File is UTF-16 encoded (typical of Windows PowerShell 5.1 '>' or Out-File); "
+                "coding agents read rule files as UTF-8. Re-save as UTF-8 without BOM.",
+                severity=Severity.ERROR,
+                evidence="utf-16",
+            )
+        )
+    elif file_info.encoding_issue == "nul-bytes":
+        findings.append(
+            _make_finding(
+                "RMD006",
+                file_info.display_path,
+                1,
+                "File contains NUL bytes (binary content or UTF-16 without BOM); "
+                "save it as UTF-8 text.",
+                severity=Severity.ERROR,
+                evidence="nul-bytes",
+            )
+        )
     if file_info.has_bom:
         findings.append(
             _make_finding(

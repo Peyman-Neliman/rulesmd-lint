@@ -64,6 +64,7 @@ class LoadedRuleFile:
     estimated_tokens: int
     has_bom: bool
     is_empty: bool
+    encoding_issue: str = ""  # "", "utf-16" or "nul-bytes"
 
 
 @dataclass(frozen=True)

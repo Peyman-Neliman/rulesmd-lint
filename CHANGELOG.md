@@ -5,6 +5,13 @@ All notable changes to **rulesmd-lint** are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-20
+
+### Fixed
+- `RMD001` resolves backslash link targets (`docs\guide.md`) identically on Windows and Linux and warns that they are not portable; previously the same repo passed on `windows-latest` and failed on `ubuntu-latest`.
+- `RMD001` reports absolute machine paths (`C:\...`, `\\server\share`) as errors on every OS.
+- `RMD006` reports UTF-16 (PowerShell 5.1 `>` / `Out-File`) and NUL-byte rule files as errors; previously they were decoded as garbage and passed.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

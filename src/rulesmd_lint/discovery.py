@@ -66,9 +66,7 @@ def _load_rule_file(display_path: str, resolved_path: Path) -> LoadedRuleFile:
 def format_root_label(root: Path) -> str:
     """Create a privacy-safe display label for the checked repository root."""
     raw = str(root).replace("\\", "/")
-    if root.is_absolute():
-        return redact_path(raw)
-    return raw or "."
+    return redact_path(raw) if raw else "."
 
 
 def discover_rule_files(

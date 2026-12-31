@@ -69,6 +69,22 @@ def test_cli_clean_example_all_formats(capsys: pytest.CaptureFixture[str]) -> No
     assert sarif_data["runs"][0]["results"] == []
 
 
+def test_cli_cursor_example_auto_discovery(capsys: pytest.CaptureFixture[str]) -> None:
+    cursor_root = str(REPO_ROOT / "examples" / "cursor_repo")
+
+    assert main(["check", "--root", cursor_root, "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["status"] == "PASS"
+    assert data["exit_code"] == 0
+    assert data["summary"]["files_checked"] == 2
+    assert data["summary"]["errors"] == 0
+    assert data["summary"]["warnings"] == 0
+    assert {file["path"] for file in data["files"]} == {
+        "AGENTS.md",
+        ".cursor/rules/python.mdc",
+    }
+
+
 def test_cli_broken_example_all_formats_and_redaction(capsys: pytest.CaptureFixture[str]) -> None:
     broken_root = str(REPO_ROOT / "examples" / "broken_repo")
 

@@ -1,0 +1,10 @@
+---
+description: Python style for the example project
+globs: "**/*.py"
+alwaysApply: false
+---
+
+# Python Style
+
+- Indent code with four spaces.
+- Prefer descriptive names.

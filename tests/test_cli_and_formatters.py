@@ -127,6 +127,43 @@ def test_cli_strict_and_disable_flags(tmp_path: Path, capsys: pytest.CaptureFixt
     capsys.readouterr()
 
 
+@pytest.mark.parametrize(("example", "exit_code"), [("clean_repo", 0), ("broken_repo", 1)])
+def test_summary_only_matches_footer(
+    example: str, exit_code: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["check", "--root", str(REPO_ROOT / "examples" / example)]
+    assert main(args) == exit_code
+    footer = capsys.readouterr().out.splitlines()[-1]
+    assert main([*args, "--summary-only"]) == exit_code
+    output = capsys.readouterr()
+    assert output.out == footer + "\n"
+    assert not output.err
+    assert "FAKE_EXAMPLE_TOKEN_0000000000" not in output.out
+    assert "devuser" not in output.out
+
+
+def test_summary_only_strict_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "AGENTS.md").write_bytes(b"\xef\xbb\xbf# Rules\n- Always use uv.\n")
+    args = ["check", "--root", str(tmp_path), "--summary-only", "--format", "table"]
+    assert main(args) == 0
+    assert capsys.readouterr().out.startswith("PASS: 1 file checked")
+    assert main([*args, "--strict"]) == 1
+    summary = capsys.readouterr().out
+    assert summary.startswith("FAIL (strict): 1 file checked")
+    assert summary.endswith("0 error(s), 1 warning(s).\n")
+
+
+def test_summary_only_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    args = ["check", "--root", str(tmp_path), "--summary-only"]
+    assert main(args) == 2
+    output = capsys.readouterr()
+    assert not output.out
+    assert "ERROR:" in output.err
+    for fmt in ("json", "sarif"):
+        assert main([*args, "--format", fmt]) == 2
+        assert "--summary-only" in capsys.readouterr().err
+
+
 def test_cli_operational_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 2
     capsys.readouterr()

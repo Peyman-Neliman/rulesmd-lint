@@ -16,6 +16,7 @@ from rulesmd_lint.formatters import (
     render_rules_json,
     render_rules_table,
     render_sarif,
+    render_summary,
     render_table,
 )
 from rulesmd_lint.models import ExitCode, LintOptions, OperationalError
@@ -123,6 +124,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output format (default: table).",
     )
     check_p.add_argument(
+        "--summary-only",
+        action="store_true",
+        help="Print only the final PASS/FAIL line of the table.",
+    )
+    check_p.add_argument(
         "--strict",
         action="store_true",
         help=(
@@ -158,6 +164,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _parse_options(args: argparse.Namespace) -> LintOptions:
+    if args.summary_only and args.format != "table":
+        raise OperationalError("--summary-only requires table output.")
     if args.max_tokens < 1:
         raise OperationalError(f"--max-tokens must be a positive integer (got {args.max_tokens}).")
     if args.max_lines < 1:
@@ -246,6 +254,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
             print(sanitize_output(render_json(report)))
         elif args.format == "sarif":
             print(sanitize_output(render_sarif(report)))
+        elif args.summary_only:
+            print(sanitize_output(render_summary(report)))
         else:
             print(sanitize_output(render_table(report)))
         return int(report.exit_code)

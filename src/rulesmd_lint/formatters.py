@@ -82,22 +82,20 @@ def render_table(report: LintReport) -> str:
             )
         lines.append(f_sep)
 
+    lines.append(render_summary(report))
+    return "\n".join(lines)
+
+
+def render_summary(report: LintReport) -> str:
+    """Render the table footer without paths or individual findings."""
     file_word = "file" if len(report.files) == 1 else "files"
     mode = " (strict)" if report.options.strict and report.exit_code != 0 else ""
-    if report.status_label == "PASS":
-        lines.append(
-            f"PASS: {len(report.files)} {file_word} checked "
-            f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines); "
-            f"{report.error_count} error(s), {report.warning_count} warning(s)."
-        )
-    else:
-        lines.append(
-            f"FAIL{mode}: {len(report.files)} {file_word} checked "
-            f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines) | "
-            f"{report.error_count} error(s), {report.warning_count} warning(s)."
-        )
-
-    return "\n".join(lines)
+    separator = ";" if report.status_label == "PASS" else " |"
+    return (
+        f"{report.status_label}{mode}: {len(report.files)} {file_word} checked "
+        f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines){separator} "
+        f"{report.error_count} error(s), {report.warning_count} warning(s)."
+    )
 
 
 def render_json(report: LintReport) -> str:
